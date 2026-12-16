@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 export type AuthState = { error?: string; message?: string } | undefined;
@@ -32,7 +33,8 @@ export async function signUp(_: AuthState, formData: FormData): Promise<AuthStat
   const password = String(formData.get("password") ?? "");
   if (password.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
   const supabase = await createClient();
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  // O link de confirmação volta para o mesmo endereço em que a pessoa se cadastrou
+  const site = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const { data, error } = await supabase.auth.signUp({
     email: String(formData.get("email") ?? ""),
     password,
