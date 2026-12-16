@@ -72,8 +72,8 @@ export function BookSearch({ projectId, existing }: { projectId: string; existin
         </Button>
       </form>
       <p className="mt-2 text-xs text-cinza">
-        Dados bibliográficos e capas vêm do Google Books e da Open Library. Integração com o catálogo da Amazon: prevista para uma
-        versão futura.
+        Dados bibliográficos e capas vêm do Google Books e da Open Library. Para um livro específico da Amazon, use a importação por
+        link acima.
       </p>
 
       {errors.length && results?.length === 0 ? (
