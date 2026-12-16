@@ -1,4 +1,4 @@
-import { Logo, Spark } from "@/components/logo";
+import { Logo, Mago } from "@/components/logo";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         />
         <Logo className="relative" />
         <div className="relative max-w-lg">
-          <Spark className="mb-6 h-6 w-6 text-ouro-400" />
+          <Mago className="mb-8 h-44 text-ouro-400" />
           <h1 className="font-serif text-4xl leading-tight font-medium">
             Todo livro é uma jornada. Ninguém precisa fazê-la sozinho.
           </h1>

@@ -1,5 +1,5 @@
 import { EvolutionChart } from "@/components/manuscript/evolution-chart";
-import { GoogleDocsNote } from "@/components/manuscript/google-docs-note";
+import { GoogleDocsSync, type LinkedDoc } from "@/components/manuscript/google-docs-sync";
 import { Recommendations } from "@/components/manuscript/recommendations";
 import { UploadForm } from "@/components/manuscript/upload-form";
 import { Badge, DataBadge, type Tone } from "@/components/ui/badge";
@@ -28,6 +28,11 @@ export default async function ManuscriptPage({ params }: PageProps<"/projetos/[i
   const data = await getManuscriptData(id);
   const a = analyzeProgress(data.points, data.goals, data.writingActivity);
   const v = data.latest;
+  const m = data.manuscript;
+  const linked: LinkedDoc =
+    m?.google_doc_id && m.source === "google_docs"
+      ? { id: m.google_doc_id, name: m.google_doc_name ?? "Documento do Google Docs", url: m.google_doc_url ?? `https://docs.google.com/document/d/${m.google_doc_id}/edit`, lastSyncedAt: m.last_synced_at }
+      : null;
 
   if (!v) {
     return (
@@ -36,7 +41,7 @@ export default async function ManuscriptPage({ params }: PageProps<"/projetos/[i
           <CardHeader eyebrow="Comece por aqui" title="Envie o seu manuscrito" description="A Baruque lê o arquivo e mede palavras, caracteres, páginas e capítulos." />
           <CardBody className="flex flex-col gap-4">
             <UploadForm projectId={id} />
-            <GoogleDocsNote />
+            <GoogleDocsSync projectId={id} linked={linked} />
           </CardBody>
         </Card>
         <Card>
@@ -172,7 +177,7 @@ export default async function ManuscriptPage({ params }: PageProps<"/projetos/[i
           <CardHeader title="Nova versão" description="Envie o arquivo atualizado sempre que avançar." />
           <CardBody className="flex flex-col gap-4">
             <UploadForm projectId={id} compact />
-            <GoogleDocsNote />
+            <GoogleDocsSync projectId={id} linked={linked} />
           </CardBody>
         </Card>
       </div>

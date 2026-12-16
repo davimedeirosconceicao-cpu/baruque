@@ -1,9 +1,11 @@
+import { AmazonImport } from "@/components/design/amazon-import";
 import { BookSearch } from "@/components/design/book-search";
 import { Cover } from "@/components/design/cover";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, EmptyState } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { addManualReference, deleteReference, updateReferenceNotes } from "@/lib/actions/design";
+import { formatPrice } from "@/lib/books/price";
 import { REFERENCE_KINDS } from "@/lib/domain";
 import { requireUser } from "@/lib/supabase/server";
 import type { LiteraryReference } from "@/lib/types";
@@ -22,6 +24,13 @@ export default async function ReferencesPage({ params }: PageProps<"/projetos/[i
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
       <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader title="Importar da Amazon" description="Cole o link de um livro na Amazon para trazer título, autor, sinopse e capa." />
+          <CardBody>
+            <AmazonImport projectId={id} />
+          </CardBody>
+        </Card>
+
         <Card>
           <CardHeader title="Pesquisar livros" description="Busque por título ou autor e adicione às referências do projeto." />
           <CardBody>
@@ -57,15 +66,31 @@ export default async function ReferencesPage({ params }: PageProps<"/projetos/[i
                         <p className="text-sm text-cinza-700">
                           {[r.creator, r.year, r.publisher].filter(Boolean).join(" · ")}
                         </p>
+                        {r.price != null ? (
+                          <p className="mt-0.5 text-sm font-semibold text-petroleo-800">
+                            {formatPrice(r.price)} <span className="text-xs font-normal text-cinza">na Amazon, informado por você</span>
+                          </p>
+                        ) : null}
+                        {r.description ? <p className="mt-1 line-clamp-3 text-sm text-cinza-700">{r.description}</p> : null}
                         {r.url ? (
                           <a href={r.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-petroleo-700 hover:underline">
-                            Abrir link <ExternalLink size={12} />
+                            {r.source === "amazon" ? "Ver na Amazon" : "Abrir link"} <ExternalLink size={12} />
                           </a>
                         ) : null}
                         <form action={updateReferenceNotes} className="mt-2 flex gap-2">
                           <input type="hidden" name="id" value={r.id} />
                           <input type="hidden" name="project_id" value={id} />
                           <Input name="notes" defaultValue={r.notes ?? ""} placeholder="Por que esta referência importa?" className="h-8 text-xs" />
+                          {r.source === "amazon" ? (
+                            <Input
+                              name="price"
+                              defaultValue={r.price != null ? String(r.price).replace(".", ",") : ""}
+                              placeholder="Preço R$"
+                              aria-label="Preço na Amazon"
+                              inputMode="decimal"
+                              className="h-8 w-24 text-xs"
+                            />
+                          ) : null}
                           <Button size="sm" variant="ghost">
                             Salvar
                           </Button>

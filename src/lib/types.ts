@@ -75,7 +75,8 @@ export type LiteraryReference = {
   isbn: string | null;
   publisher: string | null;
   description: string | null;
-  source: "manual" | "google_books" | "open_library";
+  source: "manual" | "google_books" | "open_library" | "amazon";
+  price: number | null;
   external_id: string | null;
   notes: string | null;
   created_at: string;

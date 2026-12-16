@@ -1,5 +1,6 @@
 "use server";
 
+import { parsePrice } from "@/lib/books/price";
 import { requireUser } from "@/lib/supabase/server";
 import { emptyToNull } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
@@ -22,6 +23,7 @@ export async function addReference(input: {
   source?: string;
   external_id?: string | null;
   notes?: string | null;
+  price?: number | null;
 }) {
   const { supabase } = await requireUser();
   const { error } = await supabase.from("literary_references").insert({ ...input, source: input.source ?? "manual" });
@@ -48,7 +50,9 @@ export async function updateReferenceNotes(fd: FormData) {
   const { supabase } = await requireUser();
   const id = String(fd.get("id"));
   const project_id = String(fd.get("project_id"));
-  await supabase.from("literary_references").update({ notes: emptyToNull(fd.get("notes")) }).eq("id", id);
+  const update: { notes: string | null; price?: number | null } = { notes: emptyToNull(fd.get("notes")) };
+  if (fd.has("price")) update.price = parsePrice(String(fd.get("price") ?? ""));
+  await supabase.from("literary_references").update(update).eq("id", id);
   refreshDesign(project_id);
 }
 
