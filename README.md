@@ -52,4 +52,5 @@ supabase/migrations esquema do banco, políticas de acesso e buckets
 | Google Books / Open Library | Ativa (APIs públicas). Defina `GOOGLE_BOOKS_API_KEY` para não depender do limite compartilhado. |
 | Pinterest | Links são salvos como referência. Não há acesso a pastas privadas: o autor envia as imagens pelo upload. |
 | Amazon | Planejada. Exige conta aprovada no programa de afiliados (Product Advertising API). |
-| Google Docs | Planejada para depois da fase 3, com OAuth e a API oficial do Google Drive/Docs. Até lá, o upload de `.docx` é a alternativa. |
+| Google Docs | Ainda não disponível (exige OAuth e a API oficial do Google Drive/Docs). A alternativa ativa é baixar o documento como `.docx` e enviar no módulo Manuscrito. |
+| Assistente de IA (Anthropic, `claude-opus-5-5`) | Ativo quando `ANTHROPIC_API_KEY` está configurada no servidor; sem ela, o painel aparece como desativado. O assistente lê o contexto do livro e só cria sugestões pendentes (atividade, metas de escrita, item narrativo) que o autor aprova ou recusa. Usa fallback automático do servidor em caso de recusa do modelo. |
