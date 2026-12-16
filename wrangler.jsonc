@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "baruque",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Autorreferência usada pelo OpenNext (o nome precisa ser igual ao do worker)
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "baruque"
+    }
+  ],
+  "observability": { "enabled": true }
+}
