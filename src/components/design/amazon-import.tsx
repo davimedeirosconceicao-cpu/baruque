@@ -129,7 +129,7 @@ export function AmazonImport({ projectId }: { projectId: string }) {
         <div className="mt-5 rounded-xl border border-salvia-200 bg-white p-4">
           <p className="mb-3 text-xs text-cinza-700">
             {lookup.match === "isbn"
-              ? `Encontrado pelo ISBN ${lookup.link.isbn13} (${lookup.book?.source === "open_library" ? "Open Library" : "Google Books"}). Confira e ajuste o que precisar.`
+              ? `Encontrado pelo ISBN ${lookup.link.isbn13} (${({ open_library: "Open Library", brasil_api: "BrasilAPI / CBL", google_books: "Google Books" } as const)[lookup.book?.source ?? "google_books"]}). Confira e ajuste o que precisar.`
               : lookup.match === "titulo"
                 ? "Este link não traz ISBN (pode ser um e-book Kindle). Encontramos um livro com título parecido: confira com atenção antes de salvar."
                 : "Não encontramos esse livro nos catálogos públicos. Preencha os dados abaixo; o link da Amazon será salvo junto."}

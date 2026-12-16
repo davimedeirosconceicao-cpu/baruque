@@ -5,7 +5,7 @@ import { BRIEFING_STEPS } from "@/lib/domain";
 import { CDD_CLASSES, LIST_SEPARATOR } from "@/lib/taxonomy";
 import { requireUser } from "@/lib/supabase/server";
 import type { MeasureUnit } from "@/lib/domain";
-import { emptyToNull, toIntOrNull, toNumberOrNull } from "@/lib/utils";
+import { emptyToNull, toIntOrNull } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -56,14 +56,6 @@ function fieldsForStep(step: number, fd: FormData): Record<string, unknown> {
         voice_tone: emptyToNull(fd.get("voice_tone")),
         emotions: emptyToNull(fd.get("emotions")),
         atmosphere: emptyToNull(fd.get("atmosphere")),
-      };
-    case 4:
-      return {
-        current_stage: emptyToNull(fd.get("current_stage")) ?? "concepcao",
-        target_date: emptyToNull(fd.get("target_date")),
-        weekly_hours: toNumberOrNull(fd.get("weekly_hours")),
-        budget_total: toNumberOrNull(fd.get("budget_total")),
-        available_resources: emptyToNull(fd.get("available_resources")),
       };
     default:
       return {};

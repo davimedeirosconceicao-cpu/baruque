@@ -35,8 +35,6 @@ export function identityChecks(
       step: 4,
       weight: 1,
     },
-    { key: "deadline", label: "Prazo desejado", ok: has(p.target_date), step: 5, weight: 1 },
-    { key: "availability", label: "Disponibilidade semanal", ok: has(p.weekly_hours), step: 5, weight: 1 },
     { key: "refs", label: "Pelo menos 3 referências", ok: refs.length >= 3, href: `${base}/referencias`, weight: 1 },
     {
       key: "mood",

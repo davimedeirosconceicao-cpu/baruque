@@ -36,6 +36,20 @@ export async function generatePlanSuggestion(fd: FormData) {
   const { supabase } = await requireUser();
   const projectId = String(fd.get("project_id"));
   const startDate = emptyToNull(fd.get("start_date")) ?? todayISO();
+  // contexto do planejamento, perguntado antes de gerar a sugestão
+  if (fd.has("current_stage")) {
+    const { error: e0 } = await supabase
+      .from("projects")
+      .update({
+        current_stage: emptyToNull(fd.get("current_stage")) ?? "concepcao",
+        target_date: emptyToNull(fd.get("target_date")),
+        weekly_hours: toNumberOrNull(fd.get("weekly_hours")),
+        budget_total: toNumberOrNull(fd.get("budget_total")),
+        available_resources: emptyToNull(fd.get("available_resources")),
+      })
+      .eq("id", projectId);
+    if (e0) throw new Error(e0.message);
+  }
   const { data: p, error } = await supabase.from("projects").select("*").eq("id", projectId).single();
   if (error || !p) throw new Error("Projeto não encontrado");
   const draft = suggestPlan(p, { startDate, currentWords: await latestWordCount(projectId) });

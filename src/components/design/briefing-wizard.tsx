@@ -1,7 +1,7 @@
 "use client";
 
 import { saveBriefingStep } from "@/lib/actions/projects";
-import { BRIEFING_STEPS, FORMATS, MEASURE_UNITS, PROJECT_STAGES } from "@/lib/domain";
+import { BRIEFING_STEPS, FORMATS, MEASURE_UNITS } from "@/lib/domain";
 import { PROPOSAL_HELP } from "@/lib/briefing-help";
 import { TRIM_SIZES, wordsPerPage } from "@/lib/trim-sizes";
 import { CDD_GROUPS, GENRES, findCdd, splitList, subgenresFor } from "@/lib/taxonomy";
@@ -84,7 +84,6 @@ export function BriefingWizard({ project, step }: { project: Project | null; ste
             {step === 1 ? <StepCharacteristics p={p} /> : null}
             {step === 2 ? <StepDimension p={p} /> : null}
             {step === 3 ? <StepProposal p={p} /> : null}
-            {step === 4 ? <StepContext p={p} /> : null}
           </div>
 
           {state?.error ? (
@@ -360,38 +359,6 @@ function StepProposal({ p }: { p: Project | null }) {
       </Field>
       <Field label="Qual atmosfera narrativa pretende construir?" htmlFor="atmosphere" help={PROPOSAL_HELP.atmosphere} className="md:col-span-2">
         <Textarea id="atmosphere" name="atmosphere" rows={3} defaultValue={p?.atmosphere ?? ""} />
-      </Field>
-    </>
-  );
-}
-
-function StepContext({ p }: { p: Project | null }) {
-  return (
-    <>
-      <div className="flex gap-3 rounded-lg bg-salvia/70 p-3 text-sm text-petroleo-800 md:col-span-2">
-        <Info size={18} className="mt-0.5 shrink-0" />
-        <p>Estas respostas alimentam o planejamento sugerido. Nada é criado no seu cronograma sem a sua aprovação.</p>
-      </div>
-      <Field label="Em que estágio o livro está hoje?" htmlFor="current_stage">
-        <Select id="current_stage" name="current_stage" defaultValue={p?.current_stage ?? "concepcao"}>
-          {Object.entries(PROJECT_STAGES).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Prazo desejado para a primeira versão" htmlFor="target_date">
-        <Input id="target_date" name="target_date" type="date" defaultValue={p?.target_date ?? ""} />
-      </Field>
-      <Field label="Horas por semana disponíveis para o livro" htmlFor="weekly_hours">
-        <Input id="weekly_hours" name="weekly_hours" inputMode="decimal" defaultValue={p?.weekly_hours ?? ""} placeholder="Ex.: 6" />
-      </Field>
-      <Field label="Orçamento disponível (R$)" htmlFor="budget_total" hint="Para revisão, leitura crítica, capa e outros serviços.">
-        <Input id="budget_total" name="budget_total" inputMode="decimal" defaultValue={p?.budget_total ?? ""} placeholder="Ex.: 3000" />
-      </Field>
-      <Field label="Recursos que você já tem" htmlFor="available_resources" hint="Pessoas, ferramentas, fornecedores ou materiais." className="md:col-span-2">
-        <Textarea id="available_resources" name="available_resources" rows={3} defaultValue={p?.available_resources ?? ""} />
       </Field>
     </>
   );

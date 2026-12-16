@@ -10,7 +10,7 @@ import { MEASURE_UNITS, MOOD_CATEGORIES, PROJECT_STAGES, REFERENCE_KINDS } from 
 import { identityChecks, identityScore } from "@/lib/identity";
 import { requireUser } from "@/lib/supabase/server";
 import type { LiteraryReference, MoodboardItem } from "@/lib/types";
-import { formatCurrency, formatDate, formatNumber, formatPercent } from "@/lib/utils";
+import { formatNumber, formatPercent } from "@/lib/utils";
 import { CircleAlert, CircleCheck, PenLine } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -128,16 +128,6 @@ export default async function IdentityPage({ params, searchParams }: PageProps<"
                       : null
                   }
                 />
-              </dl>
-            </section>
-            <section className="py-4">
-              <h3 className="pt-2 pb-1 text-sm font-bold tracking-wide text-ouro-500 uppercase">Projeto</h3>
-              <dl className="divide-y divide-salvia/70">
-                <Row label="Estágio atual" value={PROJECT_STAGES[p.current_stage]} />
-                <Row label="Prazo desejado" value={p.target_date ? formatDate(p.target_date) : null} />
-                <Row label="Disponibilidade" value={p.weekly_hours ? `${p.weekly_hours} h por semana` : null} />
-                <Row label="Orçamento" value={p.budget_total ? formatCurrency(p.budget_total) : null} />
-                <Row label="Recursos disponíveis" value={p.available_resources} />
               </dl>
             </section>
             <section className="py-4">

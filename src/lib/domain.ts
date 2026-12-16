@@ -130,5 +130,6 @@ export const BRIEFING_STEPS = [
   { key: "caracteristicas", label: "Características literárias" },
   { key: "dimensao", label: "Dimensão da obra" },
   { key: "proposta", label: "Premissa e proposta" },
-  { key: "contexto", label: "Contexto do projeto" },
 ] as const;
+// Estágio, prazo, horas, orçamento e recursos são perguntados no Planejador,
+// antes de gerar o planejamento sugerido.
