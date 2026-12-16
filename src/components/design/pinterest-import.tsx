@@ -146,7 +146,7 @@ export function PinterestImport({
           <p className="flex gap-1.5 text-xs text-cinza">
             <Info size={14} className="mt-px shrink-0" />
             <span>
-              Funciona com pastas públicas. O Pinterest libera os pins mais recentes de cada pasta (até cerca de 25 por vez).
+              Funciona com pastas públicas e com o link do seu perfil. O Pinterest libera os pins mais recentes de cada pasta (até cerca de 25 por vez).
               Pastas secretas não podem ser importadas: para elas, salve as imagens e use &quot;Enviar imagens&quot;.
             </span>
           </p>
