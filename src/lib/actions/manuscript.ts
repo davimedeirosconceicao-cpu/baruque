@@ -35,17 +35,25 @@ export async function uploadManuscript(_: UploadResult, fd: FormData): Promise<U
 /**
  * Sincronização com o Google Docs: o navegador baixa o documento como .docx
  * pela API do Google Drive (com a permissão que o autor deu) e envia para cá.
- * Só cria versão nova quando o documento mudou desde a última sincronização.
+ *
+ * Só cria versão nova quando o texto mudou. A comparação é feita pelo conteúdo
+ * exportado, não pela data de modificação do Drive: essa data costuma chegar
+ * atrasada, e confiar nela fazia a sincronização ignorar alterações recentes.
+ * Quando o Drive já diz que o documento mudou, mas a exportação ainda veio igual,
+ * devolvemos `stale` para o navegador tentar de novo em alguns segundos.
  */
-export async function syncGoogleDoc(fd: FormData): Promise<NonNullable<UploadResult> & { unchanged?: boolean }> {
+export type SyncResult = NonNullable<UploadResult> & { unchanged?: boolean; stale?: boolean };
+
+export async function syncGoogleDoc(fd: FormData): Promise<SyncResult> {
   const { supabase } = await requireUser();
   const projectId = String(fd.get("project_id"));
   const docId = String(fd.get("doc_id") ?? "");
   const docName = String(fd.get("doc_name") ?? "Documento do Google Docs").slice(0, 300);
   const modifiedTime = String(fd.get("modified_time") ?? "");
+  const finalAttempt = fd.get("final_attempt") === "1";
   const file = fd.get("file");
   if (!/^[\w-]{10,200}$/.test(docId)) return { error: "Documento inválido." };
-  if (!(file instanceof File) || file.size === 0) return { error: "O Google Docs não devolveu o documento." };
+  if (!(file instanceof File)) return { error: "O Google Docs não devolveu o documento." };
   if (file.size > MAX) return { error: "O documento exportado passa de 25 MB." };
 
   const { data: current } = await supabase
@@ -63,26 +71,31 @@ export async function syncGoogleDoc(fd: FormData): Promise<NonNullable<UploadRes
     last_synced_at: now,
     updated_at: now,
   };
-  if (
-    current?.google_doc_id === docId &&
-    current.google_doc_modified_at &&
-    modifiedTime &&
-    new Date(current.google_doc_modified_at).getTime() >= new Date(modifiedTime).getTime()
-  ) {
-    await supabase.from("manuscripts").upsert(link);
-    refresh(projectId);
-    return { ok: true, unchanged: true };
-  }
+  const sameDoc = current?.google_doc_id === docId;
+  const driveSaysChanged =
+    sameDoc &&
+    !!modifiedTime &&
+    (!current?.google_doc_modified_at || new Date(modifiedTime).getTime() > new Date(current.google_doc_modified_at).getTime());
 
   const res = await ingestManuscript({
     projectId,
     buffer: Buffer.from(await file.arrayBuffer()),
-    name: `${docName}.docx`,
-    ext: "docx",
+    // Um documento totalmente vazio pode vir sem bytes; tratamos como texto vazio
+    name: file.size ? `${docName}.docx` : `${docName}.txt`,
+    ext: file.size ? "docx" : "txt",
     notes: "Sincronizado do Google Docs",
     source: "google_docs",
+    // Documento recém-criado no Google Docs ainda não tem texto: ele é vinculado com tudo zerado
+    allowEmpty: true,
+    // Mesmo documento e mesmo texto da última versão: não cria versão repetida
+    skipIfSame: sameDoc,
   });
   if (res?.error) return res;
+  if (res?.unchanged && driveSaysChanged && !finalAttempt) {
+    // O Drive registrou uma alteração que a exportação ainda não trouxe; o navegador tenta de novo
+    await supabase.from("manuscripts").upsert(link);
+    return { ok: true, unchanged: true, stale: true };
+  }
   await supabase.from("manuscripts").upsert({ ...link, google_doc_modified_at: modifiedTime || now });
   refresh(projectId);
   return res ?? { error: "Falha ao registrar a versão." };
@@ -105,7 +118,9 @@ async function ingestManuscript(input: {
   ext: "docx" | "txt" | "md";
   notes: string | null;
   source: "upload" | "google_docs";
-}): Promise<UploadResult> {
+  allowEmpty?: boolean;
+  skipIfSame?: boolean;
+}): Promise<(NonNullable<UploadResult> & { unchanged?: boolean }) | undefined> {
   const { supabase } = await requireUser();
   const { projectId, buffer, name, ext } = input;
 
@@ -115,45 +130,50 @@ async function ingestManuscript(input: {
   } catch {
     return { error: "Não foi possível ler o arquivo. Verifique se ele abre normalmente no Word." };
   }
-  if (data.words === 0) return { error: "Nenhum texto foi encontrado no arquivo." };
-
+  if (data.words === 0 && !input.allowEmpty) return { error: "Nenhum texto foi encontrado no arquivo." };
 
   const { data: goals } = await supabase.from("writing_goals").select("words_per_page").eq("project_id", projectId).maybeSingle();
   const wpp = goals?.words_per_page ?? 250;
   const { data: last } = await supabase
     .from("manuscript_versions")
-    .select("version_number")
+    .select("version_number, word_count, char_count, char_count_no_spaces, chapters")
     .eq("project_id", projectId)
     .order("version_number", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (input.skipIfSame && last && sameText(last, data)) return { ok: true, unchanged: true, words: data.words, version: last.version_number };
   const version = (last?.version_number ?? 0) + 1;
   const path = `${projectId}/v${String(version).padStart(3, "0")}-${crypto.randomUUID()}.${ext}`;
   const contentType = ext === "docx" ? DOCX : "text/plain";
   const up = await supabase.storage.from("manuscripts").upload(path, buffer, { contentType, upsert: false });
   if (up.error) return { error: `Falha ao guardar o arquivo: ${up.error.message}` };
 
-  const { data: row, error } = await supabase
+  const values = {
+    project_id: projectId,
+    version_number: version,
+    storage_path: path,
+    file_name: name,
+    file_type: ext,
+    file_size: buffer.byteLength,
+    word_count: data.words,
+    char_count: data.chars,
+    char_count_no_spaces: data.charsNoSpaces,
+    page_count: data.pages ?? (data.words ? Math.max(1, Math.ceil(data.words / wpp)) : 0),
+    page_count_is_estimate: !data.pagesFromDocument,
+    chapter_count: data.chapters.length || null,
+    chapters: data.chapters,
+    notes: input.notes,
+  };
+  let { data: row, error } = await supabase
     .from("manuscript_versions")
-    .insert({
-      project_id: projectId,
-      version_number: version,
-      storage_path: path,
-      file_name: name,
-      file_type: ext,
-      file_size: buffer.byteLength,
-      word_count: data.words,
-      char_count: data.chars,
-      char_count_no_spaces: data.charsNoSpaces,
-      page_count: data.pages ?? Math.max(1, Math.ceil(data.words / wpp)),
-      page_count_is_estimate: !data.pagesFromDocument,
-      chapter_count: data.chapters.length || null,
-      chapters: data.chapters,
-      notes: input.notes,
-    })
+    .insert({ ...values, top_words: data.topWords })
     .select("id")
     .single();
-  if (error) return { error: error.message };
+  // Banco ainda sem a coluna top_words (migração não aplicada): grava sem o ranking
+  if (error && /top_words/.test(error.message)) {
+    ({ data: row, error } = await supabase.from("manuscript_versions").insert(values).select("id").single());
+  }
+  if (error || !row) return { error: error?.message ?? "Falha ao registrar a versão." };
 
   if (input.source === "upload") {
     await supabase.from("manuscripts").upsert({ project_id: projectId, source: "upload", current_version_id: row.id, updated_at: new Date().toISOString() });
@@ -182,6 +202,19 @@ async function ingestManuscript(input: {
   });
   refresh(projectId);
   return { ok: true, words: data.words, version };
+}
+
+/** O texto é o mesmo da versão anterior quando todas as medidas coincidem. */
+function sameText(
+  last: { word_count: number; char_count: number; char_count_no_spaces: number; chapters: unknown },
+  data: Extracted,
+) {
+  return (
+    last.word_count === data.words &&
+    last.char_count === data.chars &&
+    last.char_count_no_spaces === data.charsNoSpaces &&
+    JSON.stringify(last.chapters ?? []) === JSON.stringify(data.chapters)
+  );
 }
 
 export async function saveGoals(fd: FormData) {
