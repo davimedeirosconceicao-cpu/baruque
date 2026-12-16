@@ -25,7 +25,6 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { DataBadge } from "../ui/badge";
-import { PinterestImport } from "./pinterest-import";
 import { Button } from "../ui/button";
 import { Card, CardBody, CardHeader, EmptyState } from "../ui/card";
 import { Field, Input, Select, Textarea } from "../ui/form";
@@ -152,7 +151,6 @@ export function Moodboard({
             className="hidden"
             onChange={(e) => onFiles(e.target.files)}
           />
-          <PinterestImport projectId={project.id} category={filter === "todas" ? "referencias" : filter} onDone={() => router.refresh()} />
           <AddLinkOrNote projectId={project.id} category={filter === "todas" ? "referencias" : filter} onDone={() => router.refresh()} />
         </div>
         <div className="flex rounded-lg bg-salvia p-1">
@@ -210,9 +208,8 @@ export function Moodboard({
 
             {shown.length === 0 ? (
               <EmptyState icon={<ImagePlus size={28} />} title="Seu moodboard está vazio">
-                Envie imagens do seu computador, importe uma pasta pública do Pinterest, cole links ou descreva referências
-                visuais. Pastas secretas do Pinterest não podem ser importadas: para usar essas imagens, salve-as e envie pelo
-                upload.
+                Envie imagens do seu computador, cole links ou descreva referências visuais. Para usar imagens do Pinterest,
+                salve-as e envie pelo upload: a Baruque extrai a paleta de cores de cada uma.
               </EmptyState>
             ) : (
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -379,8 +376,8 @@ function AddLinkOrNote({ projectId, category, onDone }: { projectId: string; cat
               </Field>
               {isPinterest ? (
                 <p className="rounded-lg bg-info/10 px-3 py-2 text-xs text-info">
-                  O link fica salvo como referência. Para trazer as imagens de uma pasta pública, com a paleta de cores, use
-                  &quot;Importar do Pinterest&quot;.
+                  O link do Pinterest fica salvo como referência. Para analisar as cores, salve as imagens e use
+                  &quot;Enviar imagens&quot;.
                 </p>
               ) : null}
               <Field label="Legenda" htmlFor="mood-cap">
