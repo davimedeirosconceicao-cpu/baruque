@@ -1,4 +1,5 @@
 import { BookSearch } from "@/components/design/book-search";
+import { Cover } from "@/components/design/cover";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, EmptyState } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -43,8 +44,7 @@ export default async function ReferencesPage({ params }: PageProps<"/projetos/[i
                     <li key={r.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
                       <div className="h-20 w-14 shrink-0 overflow-hidden rounded bg-salvia">
                         {r.cover_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={r.cover_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          <Cover src={r.cover_url} alt="" className="h-full w-full" />
                         ) : (
                           <div className="grid h-full place-items-center text-cinza">
                             <Icon size={18} />

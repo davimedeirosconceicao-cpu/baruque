@@ -2,7 +2,8 @@
 
 import { addReference } from "@/lib/actions/design";
 import type { BookResult } from "@/lib/books/search";
-import { BookImage, Check, Loader2, Plus, Search } from "lucide-react";
+import { Check, Loader2, Plus, Search } from "lucide-react";
+import { Cover } from "./cover";
 import { useState, useTransition } from "react";
 import { Button } from "../ui/button";
 import { Input, Select } from "../ui/form";
@@ -91,14 +92,7 @@ export function BookSearch({ projectId, existing }: { projectId: string; existin
             return (
               <li key={`${b.source}-${b.external_id}`} className="flex gap-3 rounded-xl border border-salvia-200 bg-white p-3">
                 <div className="h-24 w-16 shrink-0 overflow-hidden rounded bg-salvia">
-                  {b.cover_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={b.cover_url} alt={`Capa de ${b.title}`} className="h-full w-full object-cover" loading="lazy" />
-                  ) : (
-                    <div className="grid h-full place-items-center text-cinza">
-                      <BookImage size={20} />
-                    </div>
-                  )}
+                  <Cover src={b.cover_url} alt={`Capa de ${b.title}`} className="h-full w-full" />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <p className="line-clamp-2 text-sm font-semibold text-petroleo-900">{b.title}</p>
