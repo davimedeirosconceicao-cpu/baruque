@@ -10,7 +10,7 @@ const PINTEREST_HOST = /(^|\.)pinterest\.(com|com\.br|pt|co\.uk|ca|fr|de|es|it|c
 const SHORT_HOSTS = new Set(["pin.it"]);
 const RESERVED = new Set(["pin", "search", "ideas", "today", "settings", "business", "_", "resource", "explore"]);
 
-export type BoardRef = { username: string; board: string; rss: string; pageUrl: string };
+export type BoardRef = { username: string; board: string; rss: string; pageUrl: string; host?: string };
 export type Pin = { image: string; title: string | null; link: string | null };
 
 export function isPinterestShortLink(raw: string) {
@@ -29,6 +29,7 @@ export function parseBoardUrl(raw: string): BoardRef | null {
     return null;
   }
   if (!PINTEREST_HOST.test(u.hostname)) return null;
+  const host = u.hostname.toLowerCase();
   const parts = u.pathname
     .replace(/\.rss$/, "")
     .split("/")
@@ -46,6 +47,7 @@ export function parseBoardUrl(raw: string): BoardRef | null {
       board: "",
       rss: `https://www.pinterest.com/${enc(username)}/feed.rss`,
       pageUrl: `https://www.pinterest.com/${enc(username)}/`,
+      host,
     };
   }
   return {
@@ -53,6 +55,7 @@ export function parseBoardUrl(raw: string): BoardRef | null {
     board,
     rss: `https://www.pinterest.com/${enc(username)}/${enc(board)}.rss`,
     pageUrl: `https://www.pinterest.com/${enc(username)}/${enc(board)}/`,
+    host,
   };
 }
 
@@ -106,7 +109,7 @@ export function parseBoardRss(xml: string): { title: string | null; pins: Pin[] 
   return { title, pins };
 }
 
-const UA = "Mozilla/5.0 (compatible; Baruque/0.1; +https://baruque.davimedeiros-conceicao.workers.dev)";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Baruque/0.1";
 
 export async function resolvePinterestShortLink(raw: string) {
   let current = raw.trim();
@@ -133,14 +136,24 @@ export async function fetchBoard(raw: string): Promise<{ board: BoardRef; title:
     return {
       error: "Esse link não parece de uma pasta ou perfil do Pinterest. Use o formato pinterest.com/usuario/nome-da-pasta (pins avulsos não funcionam).",
     };
-  let r: Response;
-  try {
-    r = await fetch(board.rss, { signal: AbortSignal.timeout(10000), headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml" } });
-  } catch {
-    return { error: "O Pinterest não respondeu agora. Tente de novo em instantes." };
+  // O Pinterest às vezes responde diferente conforme o domínio do país: tenta o do link e o principal.
+  const candidates = Array.from(new Set([board.rss.replace("www.pinterest.com", board.host ?? "www.pinterest.com"), board.rss]));
+  let r: Response | null = null;
+  const statuses: number[] = [];
+  for (const url of candidates) {
+    try {
+      r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml;q=0.9, */*;q=0.8" } });
+    } catch {
+      r = null;
+      continue;
+    }
+    statuses.push(r.status);
+    if (r.ok) break;
   }
-  if (r.status === 404) return { error: "Pasta não encontrada. Confira se o link está certo e se a pasta é pública (pastas secretas não podem ser importadas)." };
-  if (!r.ok) return { error: `O Pinterest recusou a leitura da pasta (código ${r.status}). Tente de novo mais tarde.` };
+  if (!r) return { error: "O Pinterest não respondeu agora. Tente de novo em instantes." };
+  if (!r.ok && statuses.every((x) => x === 404))
+    return { error: "Pasta não encontrada. Confira se o link está certo e se a pasta é pública (pastas secretas não podem ser importadas)." };
+  if (!r.ok) return { error: `O Pinterest recusou a leitura da pasta (código ${statuses.join("/")}). Tente de novo mais tarde.` };
   const xml = await r.text();
   if (!/<rss|<channel/i.test(xml)) return { error: "O Pinterest não devolveu a lista de pins desta pasta. Ela pode ser secreta." };
   const { title, pins } = parseBoardRss(xml);
