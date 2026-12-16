@@ -1,3 +1,5 @@
+import { describeAudience } from "@/lib/audiences";
+import { TRIM_SIZES } from "@/lib/trim-sizes";
 import { PrintButton } from "@/components/design/print-button";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -106,10 +108,17 @@ export default async function IdentityPage({ params, searchParams }: PageProps<"
                 <Row label="Gênero literário" value={p.genre} />
                 <Row label="Subgênero" value={p.subgenre} />
                 <Row label="Classificação bibliográfica" value={p.bibliographic_class} />
-                <Row label="Público-alvo" value={p.target_audience} />
-                <Row label="Faixa etária" value={p.age_range} />
+                <Row
+                  label="Públicos"
+                  value={
+                    p.audiences?.length
+                      ? p.audiences.map((a) => describeAudience(a)).join("\n")
+                      : [p.target_audience, p.age_range].filter(Boolean).join(" · ")
+                  }
+                />
                 <Row label="Idioma" value={p.language} />
                 <Row label="Formato pretendido" value={p.intended_format} />
+                <Row label="Dimensão do livro" value={TRIM_SIZES.find((t) => t.key === p.trim_size)?.label ?? p.trim_size} />
                 <Row label="Extensão estimada" value={sizes.join(" · ")} />
                 <Row
                   label="Meta de extensão"

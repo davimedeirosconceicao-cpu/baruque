@@ -1,4 +1,5 @@
 import "server-only";
+import { describeAudience } from "@/lib/audiences";
 import { getManuscriptData } from "@/lib/data/manuscript";
 import { getPlannerData } from "@/lib/data/planner";
 import { getProject } from "@/lib/data/projects";
@@ -21,8 +22,9 @@ export async function buildProjectContext(projectId: string) {
     line("Gênero literário", p.genre),
     line("Subgênero", p.subgenre),
     line("Classificação bibliográfica", p.bibliographic_class),
-    line("Público-alvo", p.target_audience),
-    line("Faixa etária", p.age_range),
+    ...(p.audiences?.length
+      ? p.audiences.map((a, i) => line(`Público ${i + 1}`, describeAudience(a)))
+      : [line("Público-alvo", p.target_audience), line("Faixa etária", p.age_range)]),
     line("Formato pretendido", p.intended_format),
     line("Extensão estimada (palavras)", p.est_words),
     line("Premissa", p.premise),

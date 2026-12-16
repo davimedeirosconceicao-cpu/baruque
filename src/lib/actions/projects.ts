@@ -1,6 +1,8 @@
 "use server";
 
-import { BIBLIOGRAPHIC_CLASSES, BRIEFING_STEPS } from "@/lib/domain";
+import { parseAudiences, summarizeAudiences } from "@/lib/audiences";
+import { BRIEFING_STEPS } from "@/lib/domain";
+import { CDD_CLASSES, LIST_SEPARATOR } from "@/lib/taxonomy";
 import { requireUser } from "@/lib/supabase/server";
 import type { MeasureUnit } from "@/lib/domain";
 import { emptyToNull, toIntOrNull, toNumberOrNull } from "@/lib/utils";
@@ -20,20 +22,24 @@ function fieldsForStep(step: number, fd: FormData): Record<string, unknown> {
     case 1: {
       const cls = emptyToNull(fd.get("bibliographic_class"));
       const custom = emptyToNull(fd.get("bibliographic_class_custom"));
+      const many = (k: string) =>
+        [...new Set(fd.getAll(k).map((v) => String(v).trim()).filter(Boolean))].join(LIST_SEPARATOR) || null;
+      const audiences = parseAudiences(fd.get("audiences"));
       return {
-        genre: emptyToNull(fd.get("genre")),
-        subgenre: emptyToNull(fd.get("subgenre")),
+        genre: many("genre"),
+        subgenre: many("subgenre"),
         bibliographic_class:
-          cls === "__outra" ? custom : (BIBLIOGRAPHIC_CLASSES.find((c) => c.code === cls)?.label ?? cls),
-        target_audience: emptyToNull(fd.get("target_audience")),
-        age_range: emptyToNull(fd.get("age_range")),
+          cls === "__outra" ? custom : (CDD_CLASSES.find((c) => c.code === cls)?.label ?? cls),
+        audiences,
+        ...summarizeAudiences(audiences),
         language: emptyToNull(fd.get("language")),
-        intended_format: emptyToNull(fd.get("intended_format")),
+        intended_format: many("intended_format"),
       };
     }
     case 2:
       return {
         measure_unit: (emptyToNull(fd.get("measure_unit")) ?? "words") as MeasureUnit,
+        trim_size: emptyToNull(fd.get("trim_size")),
         est_pages: toIntOrNull(fd.get("est_pages")),
         est_words: toIntOrNull(fd.get("est_words")),
         est_chars: toIntOrNull(fd.get("est_chars")),
