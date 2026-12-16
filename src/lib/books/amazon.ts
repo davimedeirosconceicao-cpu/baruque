@@ -117,6 +117,49 @@ async function openLibraryByIsbn(isbn: string) {
   return b;
 }
 
+type BrasilApiIsbn = {
+  isbn?: string;
+  title?: string;
+  subtitle?: string | null;
+  authors?: string[] | null;
+  publisher?: string | null;
+  synopsis?: string | null;
+  year?: number | null;
+  cover_url?: string | null;
+  provider?: string;
+};
+
+/**
+ * BrasilAPI: consulta pública de ISBN que reúne a CBL (agência brasileira do
+ * ISBN), o Mercado Editorial, a Open Library e o Google Books. É o que
+ * encontra lançamentos de editoras brasileiras que ainda não estão nos outros.
+ */
+async function brasilApiByIsbn(isbn: string): Promise<BookResult | null> {
+  const r = await fetch(`https://brasilapi.com.br/api/isbn/v1/${isbn}`, {
+    signal: AbortSignal.timeout(10000),
+    headers: { "User-Agent": "Baruque/0.1 (gestao de projetos literarios)" },
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`BrasilAPI respondeu ${r.status}`);
+  return parseBrasilApi((await r.json()) as BrasilApiIsbn, isbn);
+}
+
+export function parseBrasilApi(d: BrasilApiIsbn, isbn: string): BookResult | null {
+  if (!d?.title) return null;
+  return {
+    source: "brasil_api",
+    external_id: d.isbn ?? isbn,
+    title: d.subtitle ? `${d.title}: ${d.subtitle}` : d.title,
+    authors: (d.authors ?? []).filter(Boolean),
+    year: d.year ? String(d.year) : null,
+    publisher: d.publisher ?? null,
+    isbn: d.isbn ?? isbn,
+    cover_url: d.cover_url || `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`,
+    description: d.synopsis?.trim() || null,
+    url: null,
+  };
+}
+
 /** Tira do título do link palavras de formato que atrapalham a busca. */
 export function cleanSlug(slug: string) {
   return slug
@@ -179,7 +222,12 @@ export async function lookupAmazonLink(raw: string): Promise<AmazonLookup | { er
   let book: BookResult | null = null;
 
   if (link.isbn10 && link.isbn13) {
-    for (const fn of [() => googleByIsbn(link.isbn13!), () => googleByIsbn(link.isbn10!), () => openLibraryByIsbn(link.isbn13!)]) {
+    for (const fn of [
+      () => googleByIsbn(link.isbn13!),
+      () => brasilApiByIsbn(link.isbn13!),
+      () => openLibraryByIsbn(link.isbn13!),
+      () => googleByIsbn(link.isbn10!),
+    ]) {
       try {
         book = await fn();
         if (book) break;

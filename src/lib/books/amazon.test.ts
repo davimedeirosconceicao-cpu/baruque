@@ -55,3 +55,16 @@ describe("parsePrice", () => {
     expect(parsePrice("")).toBeNull();
   });
 });
+
+describe("BrasilAPI", () => {
+  it("converte a resposta da consulta de ISBN", async () => {
+    const { parseBrasilApi } = await import("./amazon");
+    const b = parseBrasilApi(
+      { isbn: "9786552170057", title: "A Lâmina", subtitle: null, authors: ["Autora"], publisher: "Editora", synopsis: " Sinopse ", year: 2025, cover_url: null },
+      "9786552170057",
+    );
+    expect(b).toMatchObject({ source: "brasil_api", title: "A Lâmina", authors: ["Autora"], year: "2025", description: "Sinopse" });
+    expect(b?.cover_url).toContain("covers.openlibrary.org");
+    expect(parseBrasilApi({}, "1")).toBeNull();
+  });
+});

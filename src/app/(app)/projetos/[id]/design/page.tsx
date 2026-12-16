@@ -1,3 +1,5 @@
+import { describeAudience } from "@/lib/audiences";
+import { TRIM_SIZES } from "@/lib/trim-sizes";
 import { PrintButton } from "@/components/design/print-button";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -8,7 +10,7 @@ import { MEASURE_UNITS, MOOD_CATEGORIES, PROJECT_STAGES, REFERENCE_KINDS } from 
 import { identityChecks, identityScore } from "@/lib/identity";
 import { requireUser } from "@/lib/supabase/server";
 import type { LiteraryReference, MoodboardItem } from "@/lib/types";
-import { formatCurrency, formatDate, formatNumber, formatPercent } from "@/lib/utils";
+import { formatNumber, formatPercent } from "@/lib/utils";
 import { CircleAlert, CircleCheck, PenLine } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -106,10 +108,17 @@ export default async function IdentityPage({ params, searchParams }: PageProps<"
                 <Row label="Gênero literário" value={p.genre} />
                 <Row label="Subgênero" value={p.subgenre} />
                 <Row label="Classificação bibliográfica" value={p.bibliographic_class} />
-                <Row label="Público-alvo" value={p.target_audience} />
-                <Row label="Faixa etária" value={p.age_range} />
+                <Row
+                  label="Públicos"
+                  value={
+                    p.audiences?.length
+                      ? p.audiences.map((a) => describeAudience(a)).join("\n")
+                      : [p.target_audience, p.age_range].filter(Boolean).join(" · ")
+                  }
+                />
                 <Row label="Idioma" value={p.language} />
                 <Row label="Formato pretendido" value={p.intended_format} />
+                <Row label="Dimensão do livro" value={TRIM_SIZES.find((t) => t.key === p.trim_size)?.label ?? p.trim_size} />
                 <Row label="Extensão estimada" value={sizes.join(" · ")} />
                 <Row
                   label="Meta de extensão"
@@ -119,16 +128,6 @@ export default async function IdentityPage({ params, searchParams }: PageProps<"
                       : null
                   }
                 />
-              </dl>
-            </section>
-            <section className="py-4">
-              <h3 className="pt-2 pb-1 text-sm font-bold tracking-wide text-ouro-500 uppercase">Projeto</h3>
-              <dl className="divide-y divide-salvia/70">
-                <Row label="Estágio atual" value={PROJECT_STAGES[p.current_stage]} />
-                <Row label="Prazo desejado" value={p.target_date ? formatDate(p.target_date) : null} />
-                <Row label="Disponibilidade" value={p.weekly_hours ? `${p.weekly_hours} h por semana` : null} />
-                <Row label="Orçamento" value={p.budget_total ? formatCurrency(p.budget_total) : null} />
-                <Row label="Recursos disponíveis" value={p.available_resources} />
               </dl>
             </section>
             <section className="py-4">

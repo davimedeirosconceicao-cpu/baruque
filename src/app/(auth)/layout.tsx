@@ -1,4 +1,5 @@
 import { Logo, Mago } from "@/components/logo";
+import Link from "next/link";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -30,6 +31,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <div className="w-full max-w-sm">
           <Logo tone="dark" className="mb-10 lg:hidden" />
           {children}
+          <p className="mt-10 flex gap-4 text-xs text-cinza">
+            <Link href="/privacidade" className="hover:underline">Política de privacidade</Link>
+            <Link href="/termos" className="hover:underline">Termos de uso</Link>
+          </p>
         </div>
       </main>
     </div>

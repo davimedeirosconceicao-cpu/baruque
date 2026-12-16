@@ -16,7 +16,7 @@ export function identityChecks(
     { key: "author", label: "Autor", ok: has(p.author_name), step: 1, weight: 0.5 },
     { key: "genre", label: "Gênero literário", ok: has(p.genre), step: 2, weight: 1 },
     { key: "subgenre", label: "Subgênero", ok: has(p.subgenre), step: 2, weight: 1 },
-    { key: "audience", label: "Público-alvo e faixa etária", ok: has(p.target_audience) && has(p.age_range), step: 2, weight: 1 },
+    { key: "audience", label: "Pelo menos um público (persona)", ok: (p.audiences?.length ?? 0) > 0 || has(p.target_audience), step: 2, weight: 1 },
     { key: "format", label: "Formato pretendido", ok: has(p.intended_format), step: 2, weight: 0.5 },
     {
       key: "size",
@@ -35,8 +35,6 @@ export function identityChecks(
       step: 4,
       weight: 1,
     },
-    { key: "deadline", label: "Prazo desejado", ok: has(p.target_date), step: 5, weight: 1 },
-    { key: "availability", label: "Disponibilidade semanal", ok: has(p.weekly_hours), step: 5, weight: 1 },
     { key: "refs", label: "Pelo menos 3 referências", ok: refs.length >= 3, href: `${base}/referencias`, weight: 1 },
     {
       key: "mood",

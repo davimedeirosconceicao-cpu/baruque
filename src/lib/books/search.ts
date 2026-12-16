@@ -1,5 +1,5 @@
 export type BookResult = {
-  source: "google_books" | "open_library";
+  source: "google_books" | "open_library" | "brasil_api";
   external_id: string;
   title: string;
   authors: string[];

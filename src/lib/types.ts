@@ -1,3 +1,4 @@
+import type { Audience } from "./audiences";
 import type {
   ActivityStatus,
   BudgetCategory,
@@ -35,9 +36,11 @@ export type Project = {
   bibliographic_class: string | null;
   target_audience: string | null;
   age_range: string | null;
+  audiences: Audience[];
   language: string | null;
   intended_format: string | null;
   measure_unit: MeasureUnit;
+  trim_size: string | null;
   est_pages: number | null;
   est_words: number | null;
   est_chars: number | null;

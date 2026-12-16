@@ -1,3 +1,4 @@
+import { wordsPerPage } from "./trim-sizes";
 import { addDays, diffDays, durationInclusive, maxISO, todayISO } from "./dates";
 import type { ActivityStatus, Priority, ProjectStage } from "./domain";
 import type { Activity, ActivityDependency, Project } from "./types";
@@ -199,14 +200,14 @@ const BLUEPRINTS: Blueprint[] = [
 ];
 
 export function suggestPlan(
-  p: Pick<Project, "est_words" | "est_pages" | "est_chars" | "weekly_hours" | "target_date" | "current_stage" | "budget_total" | "genre" | "subgenre">,
+  p: Pick<Project, "est_words" | "est_pages" | "est_chars" | "weekly_hours" | "target_date" | "current_stage" | "budget_total" | "genre" | "subgenre"> & { trim_size?: string | null },
   opts: { startDate?: string; currentWords?: number } = {},
 ): PlanDraft {
   const start = opts.startDate ?? todayISO();
   const assumptions: string[] = [];
   const warnings: string[] = [];
 
-  let words = p.est_words ?? (p.est_pages ? p.est_pages * 250 : p.est_chars ? Math.round(p.est_chars / 5.8) : 0);
+  let words = p.est_words ?? (p.est_pages ? p.est_pages * wordsPerPage(p.trim_size) : p.est_chars ? Math.round(p.est_chars / 5.8) : 0);
   if (!words) {
     words = 60000;
     assumptions.push("Extensão não informada: considerei 60 mil palavras, média de romances de ficção.");

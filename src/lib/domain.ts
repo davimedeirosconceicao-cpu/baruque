@@ -1,74 +1,16 @@
 // Vocabulário de domínio da Baruque: rótulos em português para os valores
-// guardados no banco. Gênero literário, subgênero e classificação
-// bibliográfica são conceitos distintos e ficam em listas separadas.
+// guardados no banco.
 
-export const LITERARY_GENRES = [
-  "Romance",
-  "Novela",
-  "Conto / coletânea de contos",
-  "Crônica",
-  "Poesia",
-  "Teatro / dramaturgia",
-  "Romance gráfico / HQ",
-] as const;
-
-export const SUBGENRES = [
-  "Fantasia cristã",
-  "Fantasia épica",
-  "Fantasia urbana",
-  "Alegoria",
-  "Ficção bíblica",
-  "Ficção histórica",
-  "Romance (amoroso)",
-  "Suspense",
-  "Mistério",
-  "Aventura",
-  "Drama",
-  "Ficção científica",
-  "Distopia",
-  "Realismo mágico",
-] as const;
-
-/**
- * Classes da Classificação Decimal de Dewey (CDD) mais comuns para ficção,
- * usadas como referência na ficha catalográfica e no cadastro de ISBN.
- * O autor pode registrar outra classe; a confirmação final é do bibliotecário
- * ou da agência do ISBN.
- */
-export const BIBLIOGRAPHIC_CLASSES = [
-  { code: "869.3", label: "869.3 · Literatura brasileira: ficção" },
-  { code: "869.1", label: "869.1 · Literatura brasileira: poesia" },
-  { code: "869.8", label: "869.8 · Literatura brasileira: crônica e outros" },
-  { code: "028.5", label: "028.5 · Literatura infantojuvenil" },
-  { code: "813", label: "813 · Ficção norte-americana (tradução)" },
-  { code: "823", label: "823 · Ficção inglesa (tradução)" },
-  { code: "248.4", label: "248.4 · Vida cristã (não ficção devocional)" },
-] as const;
-
-export const TARGET_AUDIENCES = [
-  "Leitores cristãos de ficção",
-  "Jovens cristãos",
-  "Público geral (ficção com valores cristãos)",
-  "Famílias e leitura compartilhada",
-  "Igrejas, células e grupos de estudo",
-] as const;
-
-export const AGE_RANGES = [
-  "Infantil (até 8 anos)",
-  "Infantojuvenil (9 a 12 anos)",
-  "Juvenil / YA (13 a 17 anos)",
-  "Novo adulto (18 a 25 anos)",
-  "Adulto",
-  "Todas as idades",
-] as const;
+// Gêneros, subgêneros e CDD ficam em ./taxonomy.ts; públicos em ./audiences.ts.
 
 export const FORMATS = [
   "Livro impresso (brochura)",
   "Livro impresso (capa dura)",
+  "Livro de bolso",
   "E-book",
   "Audiolivro",
-  "Impresso e e-book",
   "Publicação seriada (web/newsletter)",
+  "Edição de colecionador",
 ] as const;
 
 export const MEASURE_UNITS = {
@@ -188,5 +130,6 @@ export const BRIEFING_STEPS = [
   { key: "caracteristicas", label: "Características literárias" },
   { key: "dimensao", label: "Dimensão da obra" },
   { key: "proposta", label: "Premissa e proposta" },
-  { key: "contexto", label: "Contexto do projeto" },
 ] as const;
+// Estágio, prazo, horas, orçamento e recursos são perguntados no Planejador,
+// antes de gerar o planejamento sugerido.

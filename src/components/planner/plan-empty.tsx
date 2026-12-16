@@ -1,11 +1,12 @@
 import { generatePlanSuggestion, startBlankPlan } from "@/lib/actions/planner";
 import type { Project } from "@/lib/types";
 import { todayISO } from "@/lib/dates";
+import { PROJECT_STAGES } from "@/lib/domain";
 import { CalendarPlus, LayoutTemplate, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "../ui/button";
 import { Card, CardBody } from "../ui/card";
-import { Input } from "../ui/form";
+import { Field, Input, Select, Textarea } from "../ui/form";
 
 export function PlanEmpty({ project, hasTemplates }: { project: Project; hasTemplates: boolean }) {
   const base = `/projetos/${project.id}/planejador`;
@@ -19,20 +20,48 @@ export function PlanEmpty({ project, hasTemplates }: { project: Project; hasTemp
           <div>
             <h2 className="text-lg font-bold text-petroleo-900">Gerar o planejamento sugerido</h2>
             <p className="mt-1 text-sm text-cinza-700">
-              A Baruque monta uma proposta de etapas, atividades, datas e dependências a partir da Identidade do Projeto: gênero,
-              extensão ({project.est_words ? `${project.est_words.toLocaleString("pt-BR")} palavras` : "não informada"}), estágio
-              atual, prazo, disponibilidade e orçamento. Você revisa, edita e só então aprova.
+              A Baruque monta uma proposta de etapas, atividades, datas e dependências a partir da Identidade do Projeto (gênero e
+              extensão: {project.est_words ? `${project.est_words.toLocaleString("pt-BR")} palavras` : "não informada"}) e das
+              respostas abaixo. Você revisa, edita e só então aprova.
             </p>
           </div>
-          <form action={generatePlanSuggestion} className="mt-auto flex flex-wrap items-end gap-3">
+          <form action={generatePlanSuggestion} className="mt-auto flex flex-col gap-4">
             <input type="hidden" name="project_id" value={project.id} />
-            <label className="flex flex-col gap-1 text-sm font-semibold text-petroleo-900">
-              Começar em
-              <Input type="date" name="start_date" defaultValue={todayISO()} className="w-44" />
-            </label>
-            <Button variant="gold" type="submit">
-              <Wand2 size={16} /> Gerar sugestão
-            </Button>
+            <div className="rounded-lg bg-salvia/60 p-3 text-sm text-petroleo-800">
+              <strong>Antes de gerar, conte como está o seu momento.</strong> Essas respostas definem o ritmo e as datas da
+              sugestão e ficam salvas no projeto. Nada entra no cronograma sem a sua aprovação.
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Em que estágio o livro está hoje?" htmlFor="current_stage">
+                <Select id="current_stage" name="current_stage" defaultValue={project.current_stage ?? "concepcao"}>
+                  {Object.entries(PROJECT_STAGES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Começar em" htmlFor="start_date">
+                <Input id="start_date" type="date" name="start_date" defaultValue={todayISO()} />
+              </Field>
+              <Field label="Prazo desejado para a primeira versão" htmlFor="target_date" hint="Opcional. Sem prazo, a Baruque calcula pelo seu ritmo.">
+                <Input id="target_date" name="target_date" type="date" defaultValue={project.target_date ?? ""} />
+              </Field>
+              <Field label="Horas por semana para o livro" htmlFor="weekly_hours">
+                <Input id="weekly_hours" name="weekly_hours" inputMode="decimal" defaultValue={project.weekly_hours ?? ""} placeholder="Ex.: 6" />
+              </Field>
+              <Field label="Orçamento disponível (R$)" htmlFor="budget_total" hint="Para revisão, leitura crítica, capa e outros serviços.">
+                <Input id="budget_total" name="budget_total" inputMode="decimal" defaultValue={project.budget_total ?? ""} placeholder="Ex.: 3000" />
+              </Field>
+              <Field label="Recursos que você já tem" htmlFor="available_resources" hint="Pessoas, ferramentas, fornecedores ou materiais.">
+                <Textarea id="available_resources" name="available_resources" rows={2} defaultValue={project.available_resources ?? ""} />
+              </Field>
+            </div>
+            <div>
+              <Button variant="gold" type="submit">
+                <Wand2 size={16} /> Gerar sugestão
+              </Button>
+            </div>
           </form>
         </CardBody>
       </Card>
