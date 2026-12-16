@@ -469,15 +469,13 @@ begin
       'create policy "editores inserem" on public.%I for insert to authenticated with check (public.can_edit_project(project_id))', t);
     execute format(
       'create policy "editores alteram" on public.%I for update to authenticated using (public.can_edit_project(project_id)) with check (public.can_edit_project(project_id))', t);
-    execute format(
-      'create policy "editores excluem" on public.%I for delete to authenticated using (public.can_edit_project(project_id))', t);
+    -- O histórico de versões do manuscrito não pode ser apagado pela interface
+    if t <> 'manuscript_versions' then
+      execute format(
+        'create policy "editores excluem" on public.%I for delete to authenticated using (public.can_edit_project(project_id))', t);
+    end if;
   end loop;
 end $$;
-
--- Histórico de versões do manuscrito não é apagado nem reescrito pela interface
-drop policy "editores alteram" on public.manuscript_versions;
-create policy "editores anotam versões" on public.manuscript_versions
-  for update to authenticated using (public.can_edit_project(project_id)) with check (public.can_edit_project(project_id));
 
 -- ---------------------------------------------------------------------------
 -- Storage: arquivos privados, organizados por <project_id>/...
