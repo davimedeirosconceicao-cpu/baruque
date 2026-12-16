@@ -174,6 +174,8 @@ export type ManuscriptVersion = {
   page_count_is_estimate: boolean;
   chapter_count: number | null;
   chapters: { title: string; words: number }[];
+  /** Ranking de palavras mais usadas; nulo em versões anteriores a esse recurso. */
+  top_words?: { word: string; count: number }[] | null;
   notes: string | null;
   created_at: string;
 };

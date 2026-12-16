@@ -34,3 +34,17 @@ describe("capítulos", () => {
     expect(m.chapters.map((c) => c.words)).toEqual([3, 2]);
   });
 });
+
+describe("palavras mais usadas", () => {
+  it("conta palavras sem artigos e preposições, ignorando os títulos de capítulo", () => {
+    const m = measure(["Capítulo 1", "A espada de Baruque brilhou.", "Baruque ergueu a espada e a espada cantou.", "Baruque riu."]);
+    expect(m.topWords).toEqual([
+      { word: "baruque", count: 3 },
+      { word: "espada", count: 3 },
+    ]);
+  });
+
+  it("documento vazio gera métricas zeradas", () => {
+    expect(measure([])).toEqual({ words: 0, chars: 0, charsNoSpaces: 0, chapters: [], topWords: [] });
+  });
+});

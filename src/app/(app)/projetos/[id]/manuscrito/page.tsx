@@ -1,3 +1,4 @@
+import { ChapterBars, TopWords } from "@/components/manuscript/chapter-insights";
 import { EvolutionChart } from "@/components/manuscript/evolution-chart";
 import { GoogleDocsSync, type LinkedDoc } from "@/components/manuscript/google-docs-sync";
 import { Recommendations } from "@/components/manuscript/recommendations";
@@ -65,6 +66,7 @@ export default async function ManuscriptPage({ params }: PageProps<"/projetos/[i
   const st = STATUS[a.status];
   return (
     <div className="flex flex-col gap-5">
+      {linked ? <GoogleDocsSync projectId={id} linked={linked} /> : null}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Palavras" value={formatNumber(v.word_count)} badge={<DataBadge kind="real" />} />
         <Kpi label="Caracteres com espaços" value={formatNumber(v.char_count)} sub={`${formatNumber(v.char_count_no_spaces)} sem espaços`} badge={<DataBadge kind="real" />} />
@@ -143,43 +145,40 @@ export default async function ManuscriptPage({ params }: PageProps<"/projetos/[i
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card>
-          <CardHeader title="Capítulos" description={`Versão ${v.version_number}, enviada em ${formatDate(v.created_at.slice(0, 10))}`} />
+          <CardHeader
+            title="Capítulos"
+            description={`Tamanho de cada capítulo na versão ${v.version_number}, de ${formatDate(v.created_at.slice(0, 10))}`}
+          />
           <CardBody className="p-0">
             {v.chapters.length ? (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-salvia text-left text-xs text-cinza">
-                    <th className="px-5 py-2 font-semibold">Capítulo</th>
-                    <th className="px-5 py-2 text-right font-semibold">Palavras</th>
-                    {data.goals?.words_per_chapter ? <th className="px-5 py-2 text-right font-semibold">da meta</th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {v.chapters.map((c, i) => (
-                    <tr key={i} className="border-b border-salvia/70 last:border-0">
-                      <td className="px-5 py-2 text-petroleo-900">{c.title}</td>
-                      <td className="px-5 py-2 text-right tabular-nums">{formatNumber(c.words)}</td>
-                      {data.goals?.words_per_chapter ? (
-                        <td className="px-5 py-2 text-right tabular-nums text-cinza">{formatPercent(c.words / data.goals.words_per_chapter)}</td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ChapterBars chapters={v.chapters} goal={data.goals?.words_per_chapter ?? null} />
             ) : (
               <p className="px-5 py-6 text-sm text-cinza">
-                Não encontramos títulos de capítulo. Use o estilo &quot;Título 1&quot; no Word ou comece a linha com &quot;Capítulo&quot;.
+                {v.word_count
+                  ? "Não encontramos títulos de capítulo. Use o estilo \u201cTítulo 1\u201d (ou \u201cTítulo 2\u201d) no Word ou no Google Docs, ou comece a linha com \u201cCapítulo\u201d, \u201cPrólogo\u201d ou um número romano."
+                  : "Os capítulos aparecem aqui assim que o manuscrito tiver títulos como \u201cCapítulo 1\u201d ou o estilo \u201cTítulo 1\u201d."}
               </p>
             )}
           </CardBody>
         </Card>
-        <Card>
-          <CardHeader title="Nova versão" description="Envie o arquivo atualizado sempre que avançar." />
-          <CardBody className="flex flex-col gap-4">
-            <UploadForm projectId={id} compact />
-            <GoogleDocsSync projectId={id} linked={linked} />
-          </CardBody>
-        </Card>
+        <div className="flex flex-col gap-5">
+          <Card>
+            <CardHeader title="Palavras mais usadas" description="Sem artigos, preposições e outras palavras de ligação" />
+            <CardBody>
+              <TopWords words={v.top_words ?? null} hasText={v.word_count > 0} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader
+              title="Nova versão"
+              description={linked ? "Prefere enviar um arquivo? Ele também vira uma versão." : "Envie o arquivo atualizado sempre que avançar."}
+            />
+            <CardBody className="flex flex-col gap-4">
+              <UploadForm projectId={id} compact />
+              {linked ? null : <GoogleDocsSync projectId={id} linked={linked} />}
+            </CardBody>
+          </Card>
+        </div>
       </div>
     </div>
   );

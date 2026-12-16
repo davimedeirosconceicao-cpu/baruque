@@ -135,7 +135,8 @@ export async function pickDocument(token: string): Promise<PickerDoc | null> {
 export class GoogleAuthError extends Error {}
 
 async function drive(token: string, path: string) {
-  const r = await fetch(`https://www.googleapis.com/drive/v3/${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  // no-store: nunca reaproveitar uma exportação antiga guardada pelo navegador
+  const r = await fetch(`https://www.googleapis.com/drive/v3/${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
   if (r.status === 401 || r.status === 403) {
     sessionStorage.removeItem(TOKEN_KEY);
     throw new GoogleAuthError("O Google pediu para autorizar de novo.");

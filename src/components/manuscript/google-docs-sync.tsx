@@ -1,6 +1,6 @@
 "use client";
 
-import { syncGoogleDoc, unlinkGoogleDoc } from "@/lib/actions/manuscript";
+import { syncGoogleDoc, unlinkGoogleDoc, type SyncResult } from "@/lib/actions/manuscript";
 import {
   cachedToken,
   exportDocx,
@@ -16,6 +16,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { GoogleDocsNote } from "./google-docs-note";
+
+const RETRIES = 3;
+const RETRY_DELAY_MS = 4000;
 
 export type LinkedDoc = { id: string; name: string; url: string; lastSyncedAt: string | null } | null;
 
@@ -54,17 +57,34 @@ export function GoogleDocsSync({ projectId, linked }: { projectId: string; linke
         token = await requestToken();
         meta = await getDocMeta(token, docId);
       }
-      const file = await exportDocx(token, docId);
-      setBusy("Calculando as métricas…");
-      const fd = new FormData();
-      fd.set("project_id", projectId);
-      fd.set("doc_id", docId);
-      fd.set("doc_name", picked?.name ?? meta.name);
-      fd.set("modified_time", meta.modifiedTime);
-      fd.set("file", file);
-      const res = await syncGoogleDoc(fd);
+      // A exportação do Drive pode demorar alguns segundos para refletir o que acabou de ser
+      // escrito. Se o Drive já acusa a mudança mas o texto veio igual, tentamos de novo.
+      let res: SyncResult | undefined;
+      for (let attempt = 0; attempt < RETRIES; attempt++) {
+        if (attempt > 0) {
+          setBusy("O Google ainda está salvando, tentando de novo…");
+          await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+        }
+        const file = await exportDocx(token, docId);
+        setBusy("Calculando as métricas…");
+        const fd = new FormData();
+        fd.set("project_id", projectId);
+        fd.set("doc_id", docId);
+        fd.set("doc_name", picked?.name ?? meta.name);
+        fd.set("modified_time", meta.modifiedTime);
+        if (attempt === RETRIES - 1) fd.set("final_attempt", "1");
+        fd.set("file", file);
+        res = await syncGoogleDoc(fd);
+        if (!res?.stale) break;
+      }
       if (res?.error) setError(res.error);
-      else if (res?.unchanged) setResult("Sem alterações desde a última sincronização.");
+      else if (res?.unchanged)
+        setResult(
+          res.stale
+            ? "O Google ainda não liberou a última alteração. Espere alguns segundos e sincronize de novo."
+            : "Tudo em dia: o texto é o mesmo da última sincronização.",
+        );
+      else if (!res?.words) setResult("Documento vinculado. Ele ainda está vazio, e as métricas aparecem assim que você começar a escrever.");
       else setResult(`Versão ${res?.version} registrada com ${formatNumber(res?.words ?? 0)} palavras.`);
       router.refresh();
     } catch (e) {
@@ -99,14 +119,38 @@ export function GoogleDocsSync({ projectId, linked }: { projectId: string; linke
 
   if (!googleDocsEnabled()) return <GoogleDocsNote />;
 
-  return (
-    <div className="rounded-xl border border-info/20 bg-info/5 p-4 text-sm">
-      <div className="flex items-start gap-3">
-        <FileText size={18} className="mt-0.5 shrink-0 text-info" />
-        <div className="min-w-0 flex-1">
-          {linked ? (
-            <>
-              <p className="font-semibold text-petroleo-900">Sincronizado com o Google Docs</p>
+  const feedback = (
+    <>
+      {error ? (
+        <p className="mt-2 text-sm text-perigo" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {result ? (
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-sucesso" role="status">
+          <CircleCheck size={15} className="shrink-0" /> {result}
+        </p>
+      ) : null}
+    </>
+  );
+
+  if (linked) {
+    // Barra no topo do painel: a sincronização é a ação principal de quem escreve no Google Docs
+    return (
+      <div className="rounded-xl border border-info/25 bg-white p-4 text-sm shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info/10 text-info">
+              <FileText size={18} />
+            </span>
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 font-semibold text-petroleo-900">
+                <span className="relative flex h-2 w-2" aria-hidden>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sucesso/60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-sucesso" />
+                </span>
+                Sincronização ativa com o Google Docs
+              </p>
               <a
                 href={linked.url}
                 target="_blank"
@@ -117,55 +161,53 @@ export function GoogleDocsSync({ projectId, linked }: { projectId: string; linke
               </a>
               <p className="mt-0.5 text-xs text-cinza">
                 {linked.lastSyncedAt ? `Última sincronização ${timeAgo(linked.lastSyncedAt)}. ` : ""}
-                Cada alteração no documento vira uma nova versão aqui.
+                O Google Docs leva alguns segundos para salvar o que você escreve, então a última frase pode demorar um pouco para
+                aparecer aqui.
               </p>
-            </>
-          ) : (
-            <>
-              <p className="font-semibold text-petroleo-900">Escreve no Google Docs?</p>
-              <p className="mt-0.5 text-cinza">
-                Conecte o documento do manuscrito e a Baruque passa a ler as atualizações direto dele. Ela só tem acesso ao
-                documento que você escolher.
-              </p>
-            </>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {linked ? (
-              <>
-                <Button size="sm" onClick={() => run(linked.id, true)} disabled={!!busy}>
-                  {busy ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} {busy ?? "Sincronizar agora"}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={connect} disabled={!!busy}>
-                  Trocar documento
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={!!busy}
-                  onClick={async () => {
-                    await unlinkGoogleDoc(projectId);
-                    router.refresh();
-                  }}
-                >
-                  <Unlink size={14} /> Desconectar
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" onClick={connect} disabled={!!busy}>
-                {busy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} {busy ?? "Conectar documento do Google Docs"}
-              </Button>
-            )}
+            </div>
           </div>
-          {error ? (
-            <p className="mt-2 text-sm text-perigo" role="alert">
-              {error}
-            </p>
-          ) : null}
-          {result ? (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-sucesso" role="status">
-              <CircleCheck size={15} /> {result}
-            </p>
-          ) : null}
+          <div className="flex shrink-0 flex-wrap items-center gap-1">
+            <Button size="md" onClick={() => run(linked.id, true)} disabled={!!busy}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} {busy ?? "Sincronizar agora"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={connect} disabled={!!busy}>
+              Trocar
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!!busy}
+              title="Desconectar o documento"
+              onClick={async () => {
+                await unlinkGoogleDoc(projectId);
+                router.refresh();
+              }}
+            >
+              <Unlink size={14} /> Desconectar
+            </Button>
+          </div>
+        </div>
+        {feedback}
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-info/20 bg-info/5 p-4 text-sm">
+      <div className="flex items-start gap-3">
+        <FileText size={18} className="mt-0.5 shrink-0 text-info" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-petroleo-900">Escreve no Google Docs?</p>
+          <p className="mt-0.5 text-cinza">
+            Conecte o documento do manuscrito e a Baruque passa a ler as atualizações direto dele. Ela só tem acesso ao documento que
+            você escolher. Pode ser um documento novo, ainda em branco.
+          </p>
+          <div className="mt-3">
+            <Button size="sm" onClick={connect} disabled={!!busy}>
+              {busy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} {busy ?? "Conectar documento do Google Docs"}
+            </Button>
+          </div>
+          {feedback}
         </div>
       </div>
     </div>
