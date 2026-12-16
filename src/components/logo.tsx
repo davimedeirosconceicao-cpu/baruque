@@ -11,6 +11,27 @@ export function Spark({ className }: { className?: string }) {
   );
 }
 
+/** O mago da Baruque (da identidade visual). A cor vem de currentColor. */
+export function Mago({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("inline-block bg-current", className)}
+      style={{
+        aspectRatio: "845 / 1014",
+        maskImage: "url(/mago.png)",
+        WebkitMaskImage: "url(/mago.png)",
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+        maskPosition: "center",
+        WebkitMaskPosition: "center",
+      }}
+    />
+  );
+}
+
 export function Logo({ className, tone = "light" }: { className?: string; tone?: "light" | "dark" }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-bold tracking-tight", className)}>
@@ -20,7 +41,7 @@ export function Logo({ className, tone = "light" }: { className?: string; tone?:
           tone === "light" ? "bg-ouro-400 text-petroleo-950" : "bg-petroleo-900 text-ouro-400",
         )}
       >
-        <Spark className="h-4.5 w-4.5" />
+        <Mago className="h-6" />
       </span>
       <span className={cn("text-xl", tone === "light" ? "text-creme" : "text-petroleo-900")}>baruque</span>
     </span>
