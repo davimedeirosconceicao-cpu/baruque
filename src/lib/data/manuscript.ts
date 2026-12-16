@@ -36,6 +36,12 @@ export const getManuscriptData = cache(async (projectId: string) => {
     goals: (goals.data ?? null) as WritingGoals | null,
     writingActivity: (writing.data ?? null) as WritingActivity | null,
     narrative: (narrative.data ?? []) as NarrativeItem[],
-    manuscript: manuscript.data as { source: string; google_doc_url: string | null } | null,
+    manuscript: manuscript.data as {
+      source: string;
+      google_doc_url: string | null;
+      google_doc_id: string | null;
+      google_doc_name: string | null;
+      last_synced_at: string | null;
+    } | null,
   };
 });

@@ -34,10 +34,20 @@ export function parseBoardUrl(raw: string): BoardRef | null {
     .split("/")
     .filter(Boolean)
     .map((p) => decodeURIComponent(p));
-  if (parts.length < 2) return null;
-  const [username, board] = parts;
-  if (RESERVED.has(username.toLowerCase()) || board.startsWith("_")) return null;
+  if (!parts.length) return null;
   const enc = (s: string) => encodeURIComponent(s);
+  const [username, board] = parts;
+  if (RESERVED.has(username.toLowerCase())) return null;
+  // Só o perfil: usa o feed com os pins mais recentes da pessoa.
+  if (!board || board === "feed" || board.startsWith("_")) {
+    if (board && board !== "feed" && board !== "_created" && board !== "_saved") return null;
+    return {
+      username,
+      board: "",
+      rss: `https://www.pinterest.com/${enc(username)}/feed.rss`,
+      pageUrl: `https://www.pinterest.com/${enc(username)}/`,
+    };
+  }
   return {
     username,
     board,
@@ -121,7 +131,7 @@ export async function fetchBoard(raw: string): Promise<{ board: BoardRef; title:
   const board = parseBoardUrl(url);
   if (!board)
     return {
-      error: "Esse link não parece de uma pasta do Pinterest. Use o formato pinterest.com/usuario/nome-da-pasta (pins avulsos não funcionam).",
+      error: "Esse link não parece de uma pasta ou perfil do Pinterest. Use o formato pinterest.com/usuario/nome-da-pasta (pins avulsos não funcionam).",
     };
   let r: Response;
   try {

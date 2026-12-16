@@ -12,12 +12,15 @@ describe("parseBoardUrl", () => {
   it("recusa pins avulsos, buscas e outros sites", () => {
     expect(parseBoardUrl("https://br.pinterest.com/pin/123456/")).toBeNull();
     expect(parseBoardUrl("https://br.pinterest.com/search/pins/?q=castelo")).toBeNull();
-    expect(parseBoardUrl("https://br.pinterest.com/davi/")).toBeNull();
+    expect(parseBoardUrl("https://br.pinterest.com/davi/")?.rss).toBe("https://www.pinterest.com/davi/feed.rss");
     expect(parseBoardUrl("https://evilpinterest.com/davi/x/")).toBeNull();
   });
 });
 
-const sample = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
+const sample = `<?xml version="1.0"?><rss><channel><title>Fantasia cristã</title><link>https://www.pinterest.com/davi/fantasia-crista/</link>
+<item><title> </title><link>https://br.pinterest.com/pin/999/</link><description>&lt;a href=&quot;/pin/999/&quot;&gt;&lt;img src=&quot;https://i.pinimg.com/236x/bc/5b/36/real.jpg&quot;&gt;&lt;/a&gt;</description></item>
+</channel></rss>`;
+const sample2 = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
 <title>Fantasia cristã</title><link>https://www.pinterest.com/davi/fantasia-crista/</link>
 <item><title>Castelo na névoa</title><link>https://www.pinterest.com/pin/111/</link>
 <description>&lt;a href="/pin/111/"&gt;&lt;img src="https://i.pinimg.com/236x/aa/bb/cc/castelo.jpg"&gt;&lt;/a&gt;Castelo</description></item>
@@ -29,7 +32,9 @@ const sample = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channe
 
 describe("parseBoardRss", () => {
   it("extrai imagens maiores, títulos e links dos pins", () => {
-    const r = parseBoardRss(sample);
+    const real = parseBoardRss(sample);
+    expect(real.pins).toEqual([{ image: "https://i.pinimg.com/736x/bc/5b/36/real.jpg", title: null, link: "https://br.pinterest.com/pin/999/" }]);
+    const r = parseBoardRss(sample2);
     expect(r.title).toBe("Fantasia cristã");
     expect(r.pins).toEqual([
       { image: "https://i.pinimg.com/736x/aa/bb/cc/castelo.jpg", title: "Castelo na névoa", link: "https://www.pinterest.com/pin/111/" },
