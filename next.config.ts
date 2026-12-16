@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +8,16 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "books.google.com" },
+      { protocol: "http", hostname: "books.google.com" },
+      { protocol: "https", hostname: "covers.openlibrary.org" },
+    ],
+  },
+  experimental: {
+    serverActions: { bodySizeLimit: "20mb" },
   },
 };
 

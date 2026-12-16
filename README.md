@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Baruque
 
-## Getting Started
+Plataforma de gestão de projetos literários. Ajuda escritores, inicialmente de ficção cristã, a enxergar o livro como obra, produto, projeto e manuscrito, desde a concepção até a primeira versão completa.
 
-First, run the development server:
+O MVP tem três módulos integrados (Design de Produto, Planejador de Projetos e Manuscrito), mais a Visão geral de cada livro e um assistente de IA contextual.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+- [Next.js 16](https://nextjs.org) (App Router, Server Actions) com TypeScript e Tailwind CSS 4
+- [Supabase](https://supabase.com): Postgres, autenticação (e-mail e Google), Storage e Row Level Security
+- Busca de livros: Google Books API e Open Library
+
+## Estrutura
+
+```
+src/
+  app/(auth)        login e cadastro
+  app/(app)         área logada: projetos, módulos e configurações
+  app/api/livros    busca bibliográfica (Google Books + Open Library)
+  components/       interface (ui/, shell/, design/, auth/)
+  lib/actions/      Server Actions (sempre validam o usuário)
+  lib/domain.ts     vocabulário do domínio (gêneros, status, categorias)
+  lib/identity.ts   completude da Identidade do Projeto
+  lib/palette.ts    extração de paleta das imagens do moodboard
+supabase/migrations esquema do banco, políticas de acesso e buckets
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Rodando localmente
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. `npm install`
+2. Copie `.env.example` para `.env.local` e preencha as chaves do seu projeto Supabase.
+3. Aplique as migrações de `supabase/migrations` no projeto (pelo SQL Editor, pela CLI com `supabase db push`, ou pelo MCP).
+4. `npm run dev` e abra http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Login com Google
 
-## Learn More
+1. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crie um "ID do cliente OAuth" do tipo **Aplicativo da Web**.
+2. Em "URIs de redirecionamento autorizados", adicione `https://<seu-projeto>.supabase.co/auth/v1/callback`.
+3. No painel do Supabase, em **Authentication > Sign In / Providers > Google**, ative o provedor e cole o Client ID e o Client Secret.
+4. Em **Authentication > URL Configuration**, defina o Site URL (ex.: `https://baruque.vercel.app`) e adicione `http://localhost:3000/**` às Redirect URLs.
 
-To learn more about Next.js, take a look at the following resources:
+## Segurança e dados
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Todo dado pertence a um projeto. As políticas RLS liberam leitura para membros do projeto e escrita para `owner` e `editor` (tabela `project_members`, já pronta para colaboração).
+- Arquivos ficam em buckets privados, em pastas `<project_id>/...`, com as mesmas regras.
+- Na interface, dados reais, estimativas e sugestões aparecem com selos diferentes. Nenhuma sugestão altera o planejamento sem aprovação do autor.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Integrações
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Integração | Situação |
+| --- | --- |
+| Google Books / Open Library | Ativa (APIs públicas). Defina `GOOGLE_BOOKS_API_KEY` para não depender do limite compartilhado. |
+| Pinterest | Links são salvos como referência. Não há acesso a pastas privadas: o autor envia as imagens pelo upload. |
+| Amazon | Planejada. Exige conta aprovada no programa de afiliados (Product Advertising API). |
+| Google Docs | Planejada para depois da fase 3, com OAuth e a API oficial do Google Drive/Docs. Até lá, o upload de `.docx` é a alternativa. |
