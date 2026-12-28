@@ -112,6 +112,15 @@ export const DEFAULT_PHASES = [
   "Revisão e ajustes",
 ] as const;
 
+// Eventos e Capítulos ---------------------------------------------------------
+
+export const STORY_EVENT_KINDS = {
+  evento: "Evento-chave",
+  informacao: "Informação-chave",
+  desenvolvimento: "Desenvolvimento",
+} as const;
+export type StoryEventKind = keyof typeof STORY_EVENT_KINDS;
+
 // Manuscrito -----------------------------------------------------------------
 
 export const NARRATIVE_KINDS = {

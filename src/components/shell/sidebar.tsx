@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  Waypoints,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -54,6 +55,7 @@ export function Sidebar({
     { label: "Meus projetos", href: "/projetos", icon: Library, active: pathname === "/projetos" || pathname === "/projetos/novo" },
     { label: "Design de Produto", href: base ? `${base}/design` : "/projetos", icon: Gem, active: !!base && pathname.startsWith(`${base}/design`), needsProject: true },
     { label: "Planejador de Projetos", href: base ? `${base}/planejador` : "/projetos", icon: CalendarRange, active: !!base && pathname.startsWith(`${base}/planejador`), needsProject: true },
+    { label: "Eventos e Capítulos", href: base ? `${base}/historia` : "/projetos", icon: Waypoints, active: !!base && pathname.startsWith(`${base}/historia`), needsProject: true },
     { label: "Manuscrito", href: base ? `${base}/manuscrito` : "/projetos", icon: BookOpenText, active: !!base && pathname.startsWith(`${base}/manuscrito`), needsProject: true },
     { label: "Configurações", href: "/configuracoes", icon: Settings, active: pathname.startsWith("/configuracoes") },
   ];

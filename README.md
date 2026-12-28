@@ -2,7 +2,7 @@
 
 Plataforma de gestão de projetos literários. Ajuda escritores, inicialmente de ficção cristã, a enxergar o livro como obra, produto, projeto e manuscrito, desde a concepção até a primeira versão completa.
 
-O MVP tem três módulos integrados (Design de Produto, Planejador de Projetos e Manuscrito), mais a Visão geral de cada livro e um assistente de IA contextual.
+A plataforma tem quatro módulos integrados (Design de Produto, Planejador de Projetos, Eventos e Capítulos e Manuscrito), mais a Visão geral de cada livro e um assistente de IA contextual.
 
 ## Stack
 
@@ -21,6 +21,7 @@ src/
   lib/actions/      Server Actions (sempre validam o usuário)
   lib/domain.ts     vocabulário do domínio (gêneros, status, categorias)
   lib/identity.ts   completude da Identidade do Projeto
+  lib/story.ts      eventos, capítulos, estruturas de apoio e revisão do plano
   lib/palette.ts    extração de paleta das imagens do moodboard
 supabase/migrations esquema do banco, políticas de acesso e buckets
 ```

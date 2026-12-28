@@ -3,14 +3,16 @@ import { describeAudience } from "@/lib/audiences";
 import { getManuscriptData } from "@/lib/data/manuscript";
 import { getPlannerData } from "@/lib/data/planner";
 import { getProject } from "@/lib/data/projects";
+import { getStoryData } from "@/lib/data/story";
 import { todayISO } from "@/lib/dates";
 import { ACTIVITY_STATUS, PROJECT_STAGES } from "@/lib/domain";
 import { analyzeProgress } from "@/lib/manuscript/progress";
 import { effectiveStatus } from "@/lib/planner";
+import { chapterLabel, eventTitle } from "@/lib/story";
 
 /** Resumo do livro em texto, com a origem de cada número, para o assistente. */
 export async function buildProjectContext(projectId: string) {
-  const [p, plan, ms] = await Promise.all([getProject(projectId), getPlannerData(projectId), getManuscriptData(projectId)]);
+  const [p, plan, ms, story] = await Promise.all([getProject(projectId), getPlannerData(projectId), getManuscriptData(projectId), getStoryData(projectId)]);
   const today = todayISO();
   const a = analyzeProgress(ms.points, ms.goals, ms.writingActivity, today);
   const line = (label: string, v: unknown) => (v == null || v === "" ? null : `- ${label}: ${v}`);
@@ -67,6 +69,10 @@ export async function buildProjectContext(projectId: string) {
 
   const narrative = ms.narrative.slice(0, 40).map((n) => `- (${n.kind}) ${n.title}${n.status !== "aberto" ? ` [${n.status}]` : ""}`);
 
+  const events = story.events
+    .slice(0, 80)
+    .map((e) => `- ${eventTitle(e)} [${chapterLabel(story.chapters, e.chapter_id)}]${e.is_open ? ` (em aberto${e.open_question ? `: ${e.open_question}` : ""})` : ""}`);
+
   return [
     `Data de hoje: ${today}`,
     "## Briefing e identidade",
@@ -79,6 +85,8 @@ export async function buildProjectContext(projectId: string) {
     ...manuscript,
     narrative.length ? "## Organização narrativa" : "",
     ...narrative,
+    events.length ? "## Eventos da história, em ordem cronológica" : "",
+    ...events,
   ]
     .filter(Boolean)
     .join("\n");

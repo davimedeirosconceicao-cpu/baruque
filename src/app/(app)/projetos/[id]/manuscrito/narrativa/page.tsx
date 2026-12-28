@@ -63,7 +63,19 @@ export default async function NarrativePage({ params, searchParams }: PageProps<
         <Card>
           <CardHeader
             title={NARRATIVE_KINDS[kind]}
-            description={HINTS[kind]}
+            description={
+              kind === "capitulo" ? (
+                <>
+                  {HINTS.capitulo} É a mesma lista de{" "}
+                  <Link href={`/projetos/${id}/historia/capitulos`} className="font-semibold text-petroleo-800 underline">
+                    Eventos e Capítulos
+                  </Link>
+                  .
+                </>
+              ) : (
+                HINTS[kind]
+              )
+            }
             action={
               kind === "capitulo" && latest?.chapters.length ? (
                 <form action={importChaptersFromManuscript}>

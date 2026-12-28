@@ -3,6 +3,7 @@
 import { durationInclusive, todayISO } from "@/lib/dates";
 import { extractDocx, extractPlainText, type Extracted } from "@/lib/manuscript/extract";
 import { analyzeProgress, type VersionPoint, type WritingActivity } from "@/lib/manuscript/progress";
+import { matchManuscript, numberChapters } from "@/lib/story";
 import { requireUser } from "@/lib/supabase/server";
 import { emptyToNull, toIntOrNull } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
@@ -330,12 +331,20 @@ export async function importChaptersFromManuscript(fd: FormData) {
     .order("version_number", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const { data: existing } = await supabase.from("narrative_items").select("title").eq("project_id", projectId).eq("kind", "capitulo");
-  const have = new Set((existing ?? []).map((e) => e.title.toLowerCase()));
-  const chapters = ((v?.chapters ?? []) as { title: string }[]).filter((c) => !have.has(c.title.toLowerCase()));
+  const { data: existing } = await supabase
+    .from("narrative_items")
+    .select("id, title, position")
+    .eq("project_id", projectId)
+    .eq("kind", "capitulo")
+    .order("position")
+    .order("created_at");
+  const written = (v?.chapters ?? []) as { title: string }[];
+  const matched = new Set(matchManuscript(numberChapters(existing ?? []), written).values());
+  const chapters = written.filter((_, i) => !matched.has(i));
+  const base = Math.max(-1, ...(existing ?? []).map((e) => e.position)) + 1;
   if (chapters.length) {
     await supabase.from("narrative_items").insert(
-      chapters.map((c, i) => ({ project_id: projectId, kind: "capitulo", title: c.title, position: (existing?.length ?? 0) + i, status: "em_andamento" })),
+      chapters.map((c, i) => ({ project_id: projectId, kind: "capitulo", title: c.title, position: base + i, status: "em_andamento" })),
     );
   }
   refresh(projectId);

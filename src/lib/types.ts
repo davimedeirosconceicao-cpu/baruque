@@ -10,6 +10,7 @@ import type {
   ProjectStage,
   ReferenceKind,
   ResourceKind,
+  StoryEventKind,
 } from "./domain";
 
 export type VisualIdentity = {
@@ -60,6 +61,7 @@ export type Project = {
   budget_total: number | null;
   available_resources: string | null;
   visual_identity: VisualIdentity;
+  story_structure: string | null;
   briefing_step: number;
   archived_at: string | null;
   created_at: string;
@@ -204,7 +206,35 @@ export type NarrativeItem = {
   content: string | null;
   status: "aberto" | "em_andamento" | "resolvido";
   position: number;
+  /** Capítulo ainda com algo a decidir (o "?" do autor). */
+  is_open: boolean;
+  open_question: string | null;
+  pov: string | null;
+  /** O que está diferente no fim do capítulo. */
+  change_note: string | null;
 };
+
+export type StoryThread = { id: string; project_id: string; name: string; color: string; position: number };
+
+export type StoryEvent = {
+  id: string;
+  project_id: string;
+  title: string;
+  description: string | null;
+  kind: StoryEventKind;
+  is_open: boolean;
+  open_question: string | null;
+  thread_id: string | null;
+  beat: string | null;
+  story_time: string | null;
+  /** Ordem cronológica dentro da história. */
+  position: number;
+  chapter_id: string | null;
+  chapter_position: number;
+};
+
+/** `event_id` precisa que `requires_id` venha antes. */
+export type StoryEventLink = { event_id: string; requires_id: string };
 
 export type Suggestion = {
   id: string;
