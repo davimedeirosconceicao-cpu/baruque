@@ -9,7 +9,7 @@ export default async function ManuscriptLayout({ children, params }: LayoutProps
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Módulo 03 · Manuscrito"
+        eyebrow="Módulo 04 · Manuscrito"
         title={project.title}
         description="O texto do livro, medido a cada versão e ligado às metas e ao planejamento."
       />

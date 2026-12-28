@@ -1,4 +1,5 @@
 import "server-only";
+import { numberChapters } from "@/lib/story";
 import { requireUser } from "@/lib/supabase/server";
 import type { ManuscriptVersion, NarrativeItem, WritingGoals } from "@/lib/types";
 import { cache } from "react";
@@ -29,13 +30,15 @@ export const getManuscriptData = cache(async (projectId: string) => {
     byDay.set(day, v.word_count);
   }
   const points: VersionPoint[] = Array.from(byDay, ([date, words]) => ({ date, words }));
+  const narrativeItems = (narrative.data ?? []) as NarrativeItem[];
+  const chapters = new Map(numberChapters(narrativeItems.filter((n) => n.kind === "capitulo")).map((c) => [c.id, c]));
   return {
     versions: list,
     latest: list.at(-1) ?? null,
     points,
     goals: (goals.data ?? null) as WritingGoals | null,
     writingActivity: (writing.data ?? null) as WritingActivity | null,
-    narrative: (narrative.data ?? []) as NarrativeItem[],
+    narrative: narrativeItems.map((n) => chapters.get(n.id) ?? n),
     manuscript: manuscript.data as {
       source: string;
       google_doc_url: string | null;
